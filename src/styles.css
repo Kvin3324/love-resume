@@ -13,6 +13,7 @@
 
   body {
     min-height: 100vh;
+    min-height: 100dvh;
     background-color: #ebd2cb;
     background-image:
       radial-gradient(circle at 10% 0%, rgb(201 93 73 / 0.09), transparent 26rem),
@@ -31,14 +32,25 @@
     display: inline !important;
   }
 
+  article,
+  [data-user-content] {
+    overflow-wrap: anywhere;
+  }
+
   ::selection {
     background: #eeb09b;
     color: #271d1a;
   }
 
   :focus-visible {
-    outline: 3px solid #a94536;
+    outline: 3px solid #392b25;
     outline-offset: 3px;
+  }
+
+  input:not([type="radio"]):not([type="range"]):not([type="checkbox"]):focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: none;
   }
 
   input,

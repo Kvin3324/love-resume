@@ -1,6 +1,6 @@
 <template>
   <div class="pointer-events-none fixed left-[-9999px] top-0" aria-hidden="true">
-    <div id="pdf-export-root" class="w-[794px] bg-white p-[45px]">
+    <div id="pdf-export-root" class="w-[794px] bg-white px-[45px] pt-[33px]">
       <ResumeDocument
         :form="form"
         :relationships="relationships"

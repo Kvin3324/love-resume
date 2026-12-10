@@ -1,11 +1,12 @@
 <template>
-  <span :class="[classes, 'inline-flex items-center gap-1 rounded-full']">
+  <span data-user-content :class="[classes, 'inline-flex items-center gap-1 rounded-full']">
     <slot />
     <button
       v-if="removable"
       type="button"
       class="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-full text-current/70 transition hover:bg-ink-900/5 hover:text-ink-900"
       :aria-label="removeLabel"
+      :data-remove="removeGroup"
       @click="$emit('remove')"
     >
       <svg viewBox="0 0 16 16" class="h-3.5 w-3.5" fill="none" aria-hidden="true">
@@ -24,8 +25,9 @@ const props = withDefaults(
     size?: 'sm' | 'xs';
     removable?: boolean;
     removeLabel?: string;
+    removeGroup?: string;
   }>(),
-  { variant: 'brand', size: 'sm', removable: false, removeLabel: 'Remove' }
+  { variant: 'brand', size: 'sm', removable: false, removeLabel: 'Remove', removeGroup: undefined }
 );
 
 defineEmits<{ remove: [] }>();

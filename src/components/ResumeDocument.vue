@@ -2,13 +2,17 @@
   <article :class="shellClass" :aria-label="$t('preview.title')">
     <header class="print-avoid-break flex items-start justify-between gap-5 border-b-2 border-ink-900/80 pb-5">
       <div class="min-w-0">
-        <h1 :class="nameClass" class="text-balance font-display leading-[0.95] tracking-[-0.025em] text-ink-900">
+        <h1 :class="[nameClass, isPlaceholderName ? 'text-ink-400' : 'text-ink-900']" class="text-balance font-display leading-[0.95] tracking-[-0.025em] hyphens-auto">
           {{ displayName }}
         </h1>
-        <p :class="roleClass" class="mt-2 text-pretty font-display italic text-brand-700">{{ displayRole }}</p>
+        <p v-if="displayRole" :class="[roleClass, form.role ? 'text-brand-700' : 'text-ink-500']" class="mt-2 text-pretty font-display italic">{{ displayRole }}</p>
       </div>
       <div class="flex shrink-0 flex-col items-end gap-2">
-        <span class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-ink-200 bg-paper font-display text-sm font-bold text-ink-700">
+        <span
+          :class="initials ? 'border-ink-200' : 'border-dashed border-ink-300'"
+          class="inline-flex h-11 w-11 items-center justify-center rounded-full border bg-paper font-display text-sm font-bold text-ink-700"
+          aria-hidden="true"
+        >
           {{ initials }}
         </span>
       </div>
@@ -23,17 +27,14 @@
       <div class="space-y-5">
         <section v-if="displayBio" class="print-avoid-break">
           <h2 :class="sectionTitleClass">{{ $t('preview.whoIAm') }}</h2>
-          <p :class="bodyTextClass" class="mt-2 text-pretty text-ink-700">{{ displayBio }}</p>
+          <p :class="[bodyTextClass, form.bio ? 'text-ink-700' : 'text-ink-500']" class="mt-2 text-pretty">{{ displayBio }}</p>
         </section>
 
-        <section v-if="relationships.length" class="print-avoid-break">
-          <h2 :class="sectionTitleClass">{{ $t('preview.journey') }}</h2>
-          <div class="mt-3 space-y-3">
-            <article
-              v-for="relationship in relationships"
-              :key="relationship.id"
-              class="border-l border-ink-200 pl-3.5"
-            >
+        <section v-if="relationships.length" class="space-y-3">
+          <!-- Each item is its own unbreakable block; the title rides with the first one so it never sits alone at a page bottom. -->
+          <div v-for="(relationship, index) in relationships" :key="relationship.id" class="print-avoid-break">
+            <h2 v-if="index === 0" :class="sectionTitleClass" class="mb-3">{{ $t('preview.journey') }}</h2>
+            <article class="border-l border-ink-200 pl-3.5">
               <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <h3 class="font-display text-base text-ink-900">{{ relationship.partnerName }}</h3>
                 <span v-if="relationshipDate(relationship)" class="text-xs tabular-nums text-ink-500">
@@ -48,14 +49,10 @@
           </div>
         </section>
 
-        <section v-if="references.length" class="print-avoid-break">
-          <h2 :class="sectionTitleClass">{{ $t('preview.reviews') }}</h2>
-          <div class="mt-3 space-y-3">
-            <blockquote
-              v-for="reference in references"
-              :key="reference.id"
-              class="border-l border-brand-300 pl-3.5"
-            >
+        <section v-if="references.length" class="space-y-3">
+          <div v-for="(reference, index) in references" :key="reference.id" class="print-avoid-break">
+            <h2 v-if="index === 0" :class="sectionTitleClass" class="mb-3">{{ $t('preview.reviews') }}</h2>
+            <blockquote class="border-l border-brand-300 pl-3.5">
               <p class="text-pretty font-display text-[0.95rem] leading-relaxed text-ink-800">“{{ reference.quote }}”</p>
               <cite class="mt-1.5 block text-xs not-italic text-ink-500">
                 {{ reference.name }}<template v-if="reference.relation"> · {{ reference.relation }}</template>
@@ -101,10 +98,10 @@
           </div>
         </section>
 
-        <section v-if="form.coupleSkills.length" class="print-avoid-break">
-          <h2 :class="sectionTitleClass">{{ $t('preview.skills') }}</h2>
-          <div class="mt-3 space-y-2.5">
-            <SkillBar v-for="skill in form.coupleSkills" :key="skill.id" :name="skill.name" :level="skill.level" />
+        <section v-if="form.coupleSkills.length" class="space-y-2.5">
+          <div v-for="(skill, index) in form.coupleSkills" :key="skill.id" class="print-avoid-break">
+            <h2 v-if="index === 0" :class="sectionTitleClass" class="mb-3">{{ $t('preview.skills') }}</h2>
+            <SkillBar :name="skill.name" :level="skill.level" />
           </div>
         </section>
       </aside>
@@ -139,7 +136,8 @@ const { t, i18next } = useTranslation();
 
 const isPreview = computed(() => props.variant === 'preview');
 const displayName = computed(() => props.form.fullName || t('preview.defaultName'));
-const displayRole = computed(() => props.form.role || t('preview.defaultRole'));
+const displayRole = computed(() => props.form.role || (isPreview.value ? t('preview.defaultRole') : ''));
+const isPlaceholderName = computed(() => !props.form.fullName);
 const displayBio = computed(() => props.form.bio || (isPreview.value ? t('preview.defaultBio') : ''));
 
 const initials = computed(() => {
@@ -148,7 +146,7 @@ const initials = computed(() => {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join('');
-  return value || 'LR';
+  return value;
 });
 
 const shellClass = computed(() =>
@@ -157,7 +155,7 @@ const shellClass = computed(() =>
     : 'resume-print bg-white text-ink-900'
 );
 
-const nameClass = computed(() => (isPreview.value ? 'text-[2.25rem]' : 'text-[3.2rem]'));
+const nameClass = computed(() => (isPreview.value ? 'text-[clamp(1.75rem,9vw,2.25rem)]' : 'text-[3.2rem]'));
 const roleClass = computed(() => (isPreview.value ? 'text-[0.95rem]' : 'text-[1.15rem]'));
 const sectionTitleClass = computed(() =>
   isPreview.value
