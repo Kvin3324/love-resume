@@ -17,7 +17,7 @@ const STORAGE_VERSION = 2;
 const PDF_BACKGROUND = '#ffffff';
 const SAVE_DELAY = 500;
 const TOAST_DURATION = 3200;
-const TOAST_ACTION_DURATION = 6000;
+const TOAST_ACTION_DURATION = 10000;
 const EXAMPLE_LEVELS = [9, 8, 8, 8, 7];
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
@@ -330,13 +330,34 @@ export function useLoveResumeForm() {
     toastAction.value = null;
   };
 
+  let toastRemaining = 0;
+  let toastStartedAt = 0;
+
+  const startToastTimer = (duration: number): void => {
+    if (toastTimer) clearTimeout(toastTimer);
+    toastRemaining = duration;
+    toastStartedAt = Date.now();
+    toastTimer = setTimeout(() => {
+      clearToast();
+    }, duration);
+  };
+
   const notify = (message: string, action?: ToastAction): void => {
     toastMessage.value = message;
     toastAction.value = action ?? null;
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      clearToast();
-    }, action ? TOAST_ACTION_DURATION : TOAST_DURATION);
+    startToastTimer(action ? TOAST_ACTION_DURATION : TOAST_DURATION);
+  };
+
+  const pauseToast = (): void => {
+    if (!toastTimer) return;
+    clearTimeout(toastTimer);
+    toastTimer = undefined;
+    toastRemaining = Math.max(1500, toastRemaining - (Date.now() - toastStartedAt));
+  };
+
+  const resumeToast = (): void => {
+    if (!toastMessage.value || toastTimer) return;
+    startToastTimer(toastRemaining);
   };
 
   const notifyUndo = (message: string, undo: () => void): void => {
@@ -524,9 +545,9 @@ export function useLoveResumeForm() {
   const visibleRelationships = computed(() => {
     if (form.privacy === 'private') return [];
     if (form.privacy === 'semi-private') {
-      return form.relationships.map((entry) => ({
+      return form.relationships.map((entry, index) => ({
         ...entry,
-        partnerName: t('privacy.anonymousPerson')
+        partnerName: t('privacy.anonymousPartnerN', { n: index + 1 })
       }));
     }
     return form.relationships;
@@ -535,10 +556,10 @@ export function useLoveResumeForm() {
   const visibleReferences = computed(() => {
     if (form.privacy === 'private') return [];
     if (form.privacy === 'semi-private') {
-      return form.references.map((entry) => ({
+      return form.references.map((entry, index) => ({
         ...entry,
-        name: t('privacy.anonymousPerson'),
-        relation: t('privacy.anonymousRelation')
+        name: t('privacy.anonymousCloseN', { n: index + 1 }),
+        relation: ''
       }));
     }
     return form.references;
@@ -739,11 +760,10 @@ export function useLoveResumeForm() {
     Object.assign(form, clone(next.form));
     example = next;
     isExample.value = true;
-    notify(t('toast.exampleLoaded'));
   };
 
-  const clearAll = async (): Promise<void> => {
-    if (!hasContent.value && !isExample.value) return;
+  const clearAll = async (): Promise<boolean> => {
+    if (!hasContent.value && !isExample.value) return false;
 
     const ok = await confirmAction({
       title: t('onboarding.clearTitle'),
@@ -752,7 +772,7 @@ export function useLoveResumeForm() {
       cancelLabel: t('common.cancel'),
       tone: 'danger'
     });
-    if (!ok) return;
+    if (!ok) return false;
 
     Object.assign(form, emptyForm());
     example = createExample();
@@ -771,6 +791,7 @@ export function useLoveResumeForm() {
     skillDraft.name = '';
     skillDraft.level = 5;
     notify(t('toast.cleared'));
+    return true;
   };
 
   const generatePdf = async (): Promise<void> => {
@@ -804,12 +825,12 @@ export function useLoveResumeForm() {
       const filename = `love-resume-${slugify(form.fullName) || 'cv'}.pdf`;
 
       const opt = {
-        margin: 0,
+        margin: [12, 0, 12, 0] as [number, number, number, number],
         filename,
         image: { type: 'jpeg' as const, quality: 0.98 },
         html2canvas: { scale: 2, backgroundColor: PDF_BACKGROUND, windowWidth: 794 },
         jsPDF: { orientation: 'portrait' as const, unit: 'mm' as const, format: 'a4' },
-        pagebreak: { mode: ['avoid-all', 'css'] }
+        pagebreak: { mode: ['css'], avoid: ['.print-avoid-break'] }
       };
 
       const rendered = html2pdf().set(opt).from(element).toCanvas();
@@ -840,6 +861,8 @@ export function useLoveResumeForm() {
     toastMessage,
     toastActionLabel,
     runToastAction,
+    pauseToast,
+    resumeToast,
     newTrait,
     newValue,
     relationshipDraft,

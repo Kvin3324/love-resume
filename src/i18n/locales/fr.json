@@ -10,17 +10,22 @@
     "startCta": "Créer mon CV",
     "mobilePreview": "Voir l’aperçu",
     "mobileDownload": "Télécharger",
-    "skipToForm": "Aller au formulaire"
+    "skipToForm": "Aller au formulaire",
+    "mobileEdit": "Modifier",
+    "mobileViews": "Affichage",
+    "sectionNav": "Sections",
+    "mobilePreviewShort": "Aperçu",
+    "skipToPreview": "Aller à l’aperçu"
   },
   "common": {
     "edit": "Modifier",
     "save": "Enregistrer",
     "cancel": "Annuler",
     "delete": "Supprimer",
-    "undo": "Annuler",
+    "undo": "Rétablir",
     "close": "Fermer",
     "optional": "Optionnel",
-    "required": "Obligatoire"
+    "required": "Champ obligatoire."
   },
   "privacy": {
     "public": "Version complète",
@@ -28,10 +33,10 @@
     "private": "Sans parcours ni avis",
     "unknown": "Inconnu",
     "publicNotice": "Tout apparaît dans l’aperçu et le PDF, prénoms compris.",
-    "semiPrivateNotice": "Le parcours et les avis restent, mais les prénoms deviennent « Une personne » dans l’aperçu et le PDF.",
+    "semiPrivateNotice": "Le parcours et les avis restent, mais les prénoms deviennent « Partenaire 1 », « Partenaire 2 »… dans le parcours et « Proche 1 », « Proche 2 »… dans les avis, sur l’aperçu et le PDF.",
     "privateNotice": "Le parcours et les avis sont retirés de l’aperçu et du PDF ; le profil, les traits, les valeurs et les compétences restent.",
-    "anonymousPerson": "Une personne",
-    "anonymousRelation": "Un proche"
+    "anonymousPartnerN": "Partenaire {{n}}",
+    "anonymousCloseN": "Proche {{n}}"
   },
   "profile": {
     "title": "L’essentiel",
@@ -40,12 +45,13 @@
     "fullNameLabel": "Nom complet",
     "fullNamePlaceholder": "Ex. Camille Moreau",
     "roleLabel": "Ta phrase d’accroche",
-    "rolePlaceholder": "Ex. Partenaire curieux·se, fiable et un peu farceur·se",
+    "rolePlaceholder": "Ex. Partenaire curieux·se",
     "bioLabel": "Bio",
     "bioPlaceholder": "Ce qui te rend unique en amour…",
     "bioHint": "2 à 4 phrases. Les gros mots seront masqués automatiquement.",
     "privacyLabel": "Contenu du PDF",
-    "privacyHint": "Ce réglage change le contenu du PDF, pas les droits d’accès : une fois exporté, le fichier peut être partagé."
+    "privacyHint": "Ce réglage change le contenu du PDF, pas les droits d’accès : une fois exporté, le fichier peut être partagé.",
+    "fullNameRequired": "Ajoute ton nom pour télécharger le PDF."
   },
   "traits": {
     "title": "Tes forces",
@@ -65,14 +71,15 @@
     "confirmDeleteTitle": "Supprimer ce mot ?",
     "confirmDeleteBody": "« {{value}} » sera retiré de ton CV.",
     "confirmResetTitle": "Réinitialiser tes forces ?",
-    "confirmResetBody": "Tous les traits et toutes les valeurs seront supprimés."
+    "confirmResetBody": "Tous les traits et toutes les valeurs seront supprimés.",
+    "duplicate": "Déjà dans ta liste."
   },
   "relationships": {
     "title": "Ton parcours amoureux",
     "subtitle": "Quelques repères, sans détails intimes. Tu choisis ce qui reste visible.",
     "add": "Ajouter la relation",
     "draftTitle": "Ajouter une relation",
-    "draftHint": "Seul le prénom est obligatoire. Les dates et le motif restent optionnels.",
+    "draftHint": "Seul le prénom est obligatoire. La période et le motif restent optionnels.",
     "partnerNameLabel": "Prénom ou surnom",
     "partnerNamePlaceholder": "Ex. Léa",
     "startDateLabel": "Début",
@@ -80,7 +87,7 @@
     "durationLabelInput": "Durée",
     "durationPlaceholder": "Ex. 1 an 4 mois",
     "reasonLabelInput": "Pourquoi ça s’est terminé",
-    "reasonPlaceholder": "Ex. On a grandi dans deux directions différentes.",
+    "reasonPlaceholder": "Ex. Des chemins différents",
     "exPartner": "Relation",
     "remove": "Supprimer",
     "durationLabel": "Durée : {{value}}",
@@ -90,7 +97,11 @@
     "datesMissing": "Dates non précisées",
     "empty": "Aucune relation ajoutée pour l’instant.",
     "confirmDeleteTitle": "Supprimer cette relation ?",
-    "confirmDeleteBody": "« {{name}} » sera retiré de ton CV."
+    "confirmDeleteBody": "« {{name}} » sera retiré de ton CV.",
+    "periodLabel": "Période",
+    "periodPlaceholder": "Ex. 2019 – 2022",
+    "addAnother": "Ajouter une relation",
+    "periodHint": "Ex. 2019 – 2022. Optionnel."
   },
   "references": {
     "title": "Ce qu’on dit de toi",
@@ -100,20 +111,17 @@
     "draftHint": "Un prénom et quelques mots suffisent. Les gros mots seront masqués.",
     "nameLabel": "Prénom ou surnom",
     "namePlaceholder": "Ex. Nina",
-    "relationLabel": "Votre lien",
+    "relationLabel": "Son lien avec toi",
     "relationPlaceholder": "Ex. Une amie proche",
     "quoteLabel": "L’avis",
-    "quotePlaceholder": "Ex. Toujours là pour écouter, même quand je répète la même histoire.",
+    "quotePlaceholder": "Ex. Toujours à l’écoute",
     "quoteHint": "Reste bref : 1 à 2 phrases.",
-    "typeLabel": "Ton",
-    "typeFun": "Complice",
-    "typeHonest": "Sincère",
-    "typePoetic": "Poétique",
     "remove": "Supprimer",
     "defaultRelation": "Un proche",
     "empty": "Aucun avis ajouté pour l’instant.",
     "confirmDeleteTitle": "Supprimer cet avis ?",
-    "confirmDeleteBody": "L’avis de {{name}} sera retiré de ton CV."
+    "confirmDeleteBody": "L’avis de {{name}} sera retiré de ton CV.",
+    "addAnother": "Ajouter un avis"
   },
   "skills": {
     "title": "Tes compétences de couple",
@@ -128,7 +136,10 @@
     "remove": "Supprimer",
     "empty": "Aucune compétence pour l’instant.",
     "confirmDeleteTitle": "Supprimer cette compétence ?",
-    "confirmDeleteBody": "« {{name}} » sera retiré de ton CV."
+    "confirmDeleteBody": "« {{name}} » sera retiré de ton CV.",
+    "levelLabelEmpty": "Niveau",
+    "addAnother": "Ajouter une compétence",
+    "renameHint": "Touche le nom pour le modifier."
   },
   "privacyLegend": {
     "title": "Confidentialité",
@@ -137,7 +148,7 @@
     "semiPrivateStatus": "Noms masqués",
     "privateStatus": "Parcours et avis retirés",
     "publicDescription": "Nom, parcours et avis sont affichés, prénoms compris.",
-    "semiPrivateDescription": "Le parcours et les avis restent ; les prénoms deviennent « Une personne ».",
+    "semiPrivateDescription": "Le parcours et les avis restent ; les prénoms deviennent « Partenaire 1 »… dans le parcours et « Proche 1 »… dans les avis.",
     "privateDescription": "Le parcours et les avis disparaissent ; le profil, les traits, les valeurs et les compétences restent.",
     "active": "Actif"
   },
@@ -153,7 +164,7 @@
     "skills": "Compétences",
     "journey": "Parcours",
     "reviews": "Avis",
-    "createYours": "Créé avec LoveResume — {{url}}",
+    "createYours": "Créé sur {{url}}",
     "privacyApplied": "Confidentialité : {{label}}",
     "emptyTitle": "Ton CV prend forme ici",
     "emptyHint": "Commence par ton nom dans le formulaire.",
@@ -169,14 +180,15 @@
     "firstBody": "Commence par ton nom. Tout est sauvegardé dans ce navigateur, sans compte et sans envoi.",
     "loadExample": "Voir un exemple",
     "exampleBadge": "Exemple chargé",
-    "exampleBody": "Modifie-le librement, ou repars de zéro quand tu veux.",
+    "exampleBody": "Modifie-le librement. Pour repartir de zéro, utilise « Tout effacer » en bas du formulaire.",
     "replaceTitle": "Remplacer ton texte ?",
     "replaceBody": "Charger l’exemple remplacera ce que tu as déjà écrit.",
     "clearTitle": "Tout effacer ?",
     "clearBody": "Les champs et la sauvegarde locale seront supprimés. Action définitive.",
     "clearCta": "Tout effacer",
     "localTitle": "Tes données restent ici",
-    "localBody": "Sauvegarde locale automatique, aucun serveur. Tu peux tout effacer en un clic."
+    "localBody": "Sauvegarde locale automatique, aucun serveur. Tu peux tout effacer en un clic.",
+    "exampleTag": "Exemple"
   },
   "save": {
     "localOnly": "Sauvegarde locale",
@@ -209,7 +221,6 @@
     "skillAdded": "Compétence {{name}} ajoutée.",
     "skillRemoved": "Compétence supprimée.",
     "traitsReset": "Traits et valeurs réinitialisés.",
-    "exampleLoaded": "Exemple chargé.",
     "cleared": "Tout a été effacé."
   },
   "footer": {
@@ -241,5 +252,15 @@
       "quote": "Toujours là pour écouter, même quand je répète la même histoire."
     },
     "skills": ["Écoute", "Communication", "Loyauté", "Spontanéité"]
+  },
+  "nav": {
+    "profile": "Essentiel",
+    "traits": "Forces",
+    "relationships": "Parcours",
+    "references": "Avis",
+    "skills": "Compétences"
+  },
+  "meta": {
+    "title": "LoveResume — Crée ton CV amoureux en PDF (gratuit, sans inscription)"
   }
 }

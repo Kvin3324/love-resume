@@ -42,6 +42,10 @@ i18next.init({
 
 if (typeof document !== 'undefined') {
   document.documentElement.lang = initialLanguage;
+  document.title = i18next.t('meta.title');
+  i18next.on('languageChanged', () => {
+    document.title = i18next.t('meta.title');
+  });
 }
 
 export { i18next };

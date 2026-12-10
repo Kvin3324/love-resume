@@ -1,33 +1,14 @@
 <template>
-  <div class="border-t border-ink-200 pt-5 first:border-t-0 first:pt-0">
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div class="min-w-0">
-        <h3 class="font-display text-xl leading-tight text-ink-900">{{ entry.name }}</h3>
-        <p class="mt-1 text-sm text-ink-500">
-          <template v-if="entry.relation">{{ entry.relation }} · </template>{{ typeLabel }}
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-1">
-        <template v-if="isEditing">
+  <div data-user-content class="border-t border-ink-200 pt-5 first:border-t-0 first:pt-0">
+    <template v-if="!isEditing">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div class="min-w-0">
+          <h3 class="font-display text-xl leading-tight text-ink-900">{{ entry.name }}</h3>
+          <p v-if="entry.relation" class="mt-1 text-sm text-ink-500">{{ entry.relation }}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1">
           <BaseButton
-            variant="text"
-            size="sm"
-            :aria-label="`${$t('common.save')} ${entry.name}`"
-            @click="save"
-          >
-            {{ $t('common.save') }}
-          </BaseButton>
-          <BaseButton
-            variant="text"
-            size="sm"
-            :aria-label="`${$t('common.cancel')} ${entry.name}`"
-            @click="cancel"
-          >
-            {{ $t('common.cancel') }}
-          </BaseButton>
-        </template>
-        <template v-else>
-          <BaseButton
+            ref="editButton"
             variant="text"
             size="sm"
             :aria-label="`${$t('common.edit')} ${entry.name}`"
@@ -36,25 +17,29 @@
             {{ $t('common.edit') }}
           </BaseButton>
           <BaseButton
-            variant="text"
+            variant="quiet"
             size="sm"
+            data-remove="reference"
             :aria-label="`${$t('references.remove')} ${entry.name}`"
             @click="$emit('remove')"
           >
             {{ $t('references.remove') }}
           </BaseButton>
-        </template>
+        </div>
       </div>
-    </div>
 
-    <blockquote v-if="!isEditing" class="mt-3 border-l border-brand-300 pl-4 text-ink-700">
-      <p class="font-display text-lg leading-relaxed">“{{ entry.quote }}”</p>
-    </blockquote>
+      <blockquote class="mt-3 border-l border-brand-300 pl-4 text-ink-700">
+        <p class="font-display text-lg leading-relaxed">“{{ entry.quote }}”</p>
+      </blockquote>
+    </template>
 
-    <div v-else class="mt-4 grid gap-3">
+    <div v-else class="grid gap-3">
       <div class="grid gap-3 sm:grid-cols-2">
         <BaseInput
+          ref="nameInput"
           v-model="draft.name"
+          autocapitalize="words"
+          :error="attempted && !draft.name.trim() ? $t('common.required') : ''"
           :label="$t('references.nameLabel')"
           :placeholder="$t('references.namePlaceholder')"
           :grid="false"
@@ -75,41 +60,35 @@
           @enter="save"
         />
       </div>
-      <div class="grid gap-3 sm:grid-cols-[10rem_1fr] sm:items-start">
-        <BaseSelect
-          v-model="draft.type"
-          class="w-40 max-w-full"
-          :label="$t('references.typeLabel')"
-          :options="typeOptions"
-          :grid="false"
-          tone="draft"
-        />
-        <BaseInput
-          v-model="draft.quote"
-          :label="$t('references.quoteLabel')"
-          :placeholder="$t('references.quotePlaceholder')"
-          :hint="$t('references.quoteHint')"
-          :grid="false"
-          tone="draft"
-          sanitize
-          :maxlength="180"
-          @enter="save"
-        />
+      <BaseTextarea
+        ref="quoteInput"
+        v-model="draft.quote"
+        :rows="2"
+        :error="attempted && !draft.quote.trim() ? $t('common.required') : ''"
+        :label="$t('references.quoteLabel')"
+        :placeholder="$t('references.quotePlaceholder')"
+        :hint="$t('references.quoteHint')"
+        required
+        sanitize
+        :maxlength="180"
+      />
+      <div class="mt-1 flex flex-wrap items-center gap-2">
+        <BaseButton variant="secondary" @click="save">{{ $t('common.save') }}</BaseButton>
+        <BaseButton variant="quiet" @click="cancel">{{ $t('common.cancel') }}</BaseButton>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { nextTick, reactive, ref } from 'vue';
 import type { ReferenceDraft, ReferenceEntry } from '../types';
 import BaseButton from './ui/BaseButton.vue';
 import BaseInput from './ui/BaseInput.vue';
-import BaseSelect, { type SelectOption } from './ui/BaseSelect.vue';
+import BaseTextarea from './ui/BaseTextarea.vue';
 
 const props = defineProps<{
   entry: ReferenceEntry;
-  typeOptions: SelectOption<ReferenceEntry['type']>[];
 }>();
 
 const emit = defineEmits<{
@@ -118,10 +97,16 @@ const emit = defineEmits<{
 }>();
 
 const isEditing = ref(false);
+const attempted = ref(false);
+const nameInput = ref<{ focus: () => void } | null>(null);
+const quoteInput = ref<{ focus: () => void } | null>(null);
+const editButton = ref<{ $el: HTMLElement } | null>(null);
 
-const typeLabel = computed<string>(
-  () => props.typeOptions.find((option) => option.value === props.entry.type)?.label ?? props.entry.type
-);
+const stopEditing = async (): Promise<void> => {
+  isEditing.value = false;
+  await nextTick();
+  editButton.value?.$el.focus();
+};
 
 const draft = reactive<ReferenceDraft>({
   name: '',
@@ -136,15 +121,22 @@ const startEditing = (): void => {
   draft.quote = props.entry.quote;
   draft.type = props.entry.type;
   isEditing.value = true;
+  void nextTick(() => nameInput.value?.focus());
 };
 
 const save = (): void => {
-  if (!draft.name.trim() || !draft.quote.trim()) return;
+  if (!draft.name.trim() || !draft.quote.trim()) {
+    attempted.value = true;
+    (draft.name.trim() ? quoteInput : nameInput).value?.focus();
+    return;
+  }
+  attempted.value = false;
   emit('update', { ...draft });
-  isEditing.value = false;
+  void stopEditing();
 };
 
 const cancel = (): void => {
-  isEditing.value = false;
+  attempted.value = false;
+  void stopEditing();
 };
 </script>

@@ -17,7 +17,6 @@
           class="hidden items-center gap-2 text-xs font-medium text-ink-600 sm:inline-flex"
           :role="saveStatus === 'error' ? 'status' : undefined"
           :aria-live="saveStatus === 'error' ? 'assertive' : 'off'"
-          :aria-label="saveLabel"
         >
           <span :class="statusDotClass" class="h-1.5 w-1.5 rounded-full" aria-hidden="true"></span>
           <span>{{ saveLabel }}</span>
@@ -38,7 +37,6 @@
       class="mt-1 flex items-center gap-2 text-xs font-medium text-ink-600 sm:hidden"
       :role="saveStatus === 'error' ? 'status' : undefined"
       :aria-live="saveStatus === 'error' ? 'assertive' : 'off'"
-      :aria-label="saveLabel"
     >
       <span :class="statusDotClass" class="h-1.5 w-1.5 rounded-full" aria-hidden="true"></span>
       <span>{{ saveLabel }}</span>
@@ -52,31 +50,34 @@
       </button>
     </div>
 
-    <div class="mt-6 grid gap-8 sm:mt-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+    <div :class="compact ? 'mt-5 sm:mt-6' : 'mt-6 sm:mt-10'" class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
       <div>
-        <h1 class="max-w-[15ch] text-balance font-display text-[clamp(2.75rem,7vw,5.5rem)] leading-[0.92] tracking-[-0.04em] text-ink-900">
+        <h1
+          :class="compact ? 'text-[clamp(2.25rem,4vw,3.25rem)]' : 'text-[clamp(2.25rem,7vw,5.5rem)]'"
+          class="max-w-[15ch] text-balance font-display leading-[0.92] tracking-[-0.04em] text-ink-900"
+        >
           {{ $t('app.title') }}
         </h1>
-        <p class="mt-4 max-w-2xl text-pretty text-base leading-relaxed text-ink-600 sm:mt-5 sm:text-lg">
+        <p v-if="!compact" class="mt-4 max-w-2xl text-pretty text-base leading-relaxed text-ink-600 sm:mt-5 sm:text-lg">
           {{ $t('app.subtitle') }}
         </p>
-        <p class="mt-2 max-w-xl text-pretty text-xs leading-relaxed text-ink-600 sm:mt-3">{{ $t('app.disclaimer') }}</p>
-      </div>
-      <div class="flex flex-col items-start gap-2">
+              </div>
+      <div :class="compact ? 'max-lg:hidden' : ''" class="flex flex-col items-start gap-2">
         <a
+          v-if="!compact"
           href="#form-top"
           class="inline-flex min-h-12 items-center justify-center rounded-full bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_28px_-18px_rgba(92,43,38,0.9)] transition hover:bg-brand-700 active:bg-brand-800 lg:hidden"
         >
           {{ $t('app.startCta') }}
         </a>
-        <div class="hidden lg:block">
-          <BaseButton :disabled="!canExport" :loading="isExporting" @click="$emit('generate-pdf')">
-            {{ isExporting ? $t('export.loading') : $t('app.exportCta') }}
-          </BaseButton>
-        </div>
-        <p class="hidden max-w-[17rem] text-xs leading-relaxed text-ink-600 lg:block">
-          {{ canExport ? $t('app.exportHint') : $t('export.nameRequired') }}
-        </p>
+        <button
+          v-if="showExample"
+          type="button"
+          class="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 underline decoration-brand-300 underline-offset-4 hover:text-brand-800 lg:hidden"
+          @click="$emit('load-example')"
+        >
+          {{ $t('onboarding.loadExample') }}
+        </button>
       </div>
     </div>
   </header>
@@ -84,19 +85,18 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import BaseButton from './ui/BaseButton.vue';
 import LanguageSwitcher from './LanguageSwitcher.vue';
 
 const props = defineProps<{
-  canExport: boolean;
-  isExporting: boolean;
   saveLabel: string;
   saveStatus: 'idle' | 'saving' | 'saved' | 'error';
+  showExample?: boolean;
+  compact?: boolean;
 }>();
 
 defineEmits<{
-  'generate-pdf': [];
   'retry-save': [];
+  'load-example': [];
 }>();
 
 const statusDotClass = computed(() => {
