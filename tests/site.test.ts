@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { escapeHtml } from '../seo/render';
+import { GUIDE_EXAMPLES } from '../src/content/examples';
 import en from '../src/i18n/locales/en.json';
 import fr from '../src/i18n/locales/fr.json';
 
@@ -31,4 +33,62 @@ test('both home pages are complete and reference each other', () => {
     ]);
     assert.match(home.html, /<script type="module"[^>]* src="\/assets\//);
   }
+});
+
+const ORIGIN = 'https://loveresume.fr';
+const visibleText = (html: string): string =>
+  (html.match(/<body[\s\S]*<\/body>/)?.[0] ?? '').replace(/<[^>]+>/g, ' ');
+const pageHtml = (path: string): string => read(`${path.slice(1)}/index.html`);
+
+test('guides are complete, indexable pages', () => {
+  const titles = new Set<string | undefined>();
+  const descriptions = new Set<string | undefined>();
+  const paragraphs: string[] = [];
+
+  for (const { slug, path, language: lang, form } of GUIDE_EXAMPLES) {
+    const html = pageHtml(path);
+    const description = attribute(html, /<meta name="description" content="([^"]+)"/);
+    assert.equal(language(html), lang);
+    assert.equal(canonical(html), ORIGIN + path);
+    assert.equal(html.match(/<h1[ >]/g)?.length, 1);
+    assert.ok(description && description.length <= 160, `${slug}: description`);
+    assert.ok(visibleText(html).trim().split(/\s+/).length >= 350, `${slug}: too short`);
+    assert.ok(html.includes(`href="${lang === 'en' ? '/en/' : '/'}?example=${slug}"`), slug);
+    assert.ok(html.includes(escapeHtml(form.fullName)) && html.includes(escapeHtml(form.bio)), slug);
+    assert.doesNotMatch(html, /type="module"/);
+    titles.add(title(html));
+    descriptions.add(description);
+    paragraphs.push(...[...html.matchAll(/<p>([^<]+)<\/p>/g)].map(([, text]) => text));
+  }
+
+  assert.equal(titles.size, 5);
+  assert.equal(descriptions.size, 5);
+  assert.equal(new Set(paragraphs).size, paragraphs.length);
+});
+
+test('only equivalent guides are declared as translations', () => {
+  const pair = [`fr ${ORIGIN}/cv-petit-ami`, `en ${ORIGIN}/en/boyfriend-resume`];
+  for (const { slug, path } of GUIDE_EXAMPLES) {
+    const expected = ['cv-petit-ami', 'boyfriend-resume'].includes(slug) ? pair : [];
+    assert.deepEqual(alternates(pageHtml(path)), expected);
+  }
+});
+
+test('the sitemap lists the canonical URL of every page', () => {
+  const urls = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
+  assert.deepEqual(urls, [
+    `${ORIGIN}/`,
+    `${ORIGIN}/en/`,
+    ...GUIDE_EXAMPLES.map(({ path }) => ORIGIN + path)
+  ]);
+});
+
+test('public files are kept', () => {
+  for (const file of ['robots.txt', 'og-image.png', 'favicon.svg', 'google4605c23d9a223d49.html']) {
+    assert.ok(read(file).length > 0, file);
+  }
+});
+
+test('escapeHtml neutralises markup', () => {
+  assert.equal(escapeHtml(`<a title="x">&'`), '&lt;a title=&quot;x&quot;&gt;&amp;&#39;');
 });

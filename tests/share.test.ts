@@ -14,7 +14,7 @@ const fakeNavigator = (options: {
 }) => {
   const shared: ShareData[] = [];
   const copied: string[] = [];
-  const nav: ShareNavigator = {};
+  const nav: { -readonly [Key in keyof ShareNavigator]: ShareNavigator[Key] } = {};
   if (!options.noShare) {
     nav.share = async (data) => {
       shared.push(data ?? {});
