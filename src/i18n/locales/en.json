@@ -206,6 +206,13 @@
     "exampleBody": "This is an example: replace the names and details with yours before sharing.",
     "confirmExample": "Download anyway"
   },
+  "share": {
+    "send": "Send",
+    "copy": "Copy link",
+    "text": "Here’s my love resume 💌 Make yours: {{url}}",
+    "copied": "Link copied.",
+    "failed": "Couldn’t share."
+  },
   "toast": {
     "traitAdded": "“{{value}}” added.",
     "valueAdded": "“{{value}}” added.",

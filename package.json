@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "esbuild tests/*.test.ts --bundle --platform=node --format=esm --outdir=.test-build/unit --out-extension:.js=.mjs && vite build --outDir .test-build/site --emptyOutDir && node --test .test-build/unit"
   },
   "dependencies": {
     "@vercel/analytics": "^2.0.1",

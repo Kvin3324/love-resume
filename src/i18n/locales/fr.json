@@ -206,6 +206,13 @@
     "exampleBody": "C’est un exemple : remplace les prénoms et les détails par les tiens avant de le partager.",
     "confirmExample": "Télécharger quand même"
   },
+  "share": {
+    "send": "Envoyer",
+    "copy": "Copier le lien",
+    "text": "Voici mon CV amoureux 💌 Fais le tien : {{url}}",
+    "copied": "Lien copié.",
+    "failed": "Partage impossible."
+  },
   "toast": {
     "traitAdded": "« {{value}} » ajouté.",
     "valueAdded": "« {{value}} » ajouté.",

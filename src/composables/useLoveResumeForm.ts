@@ -2,6 +2,8 @@ import { computed, nextTick, onScopeDispose, reactive, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import { pageview } from '@vercel/analytics';
 import { i18next } from '../i18n';
+import { homeUrl } from '../config';
+import { sharePdf } from '../utils/share';
 import { censorText } from '../utils/profanityFilter';
 import { confirmAction } from './useConfirm';
 import type {
@@ -219,6 +221,15 @@ const padCanvasToFullPages = (canvas: HTMLCanvasElement, pageRatio: number): HTM
   context.drawImage(canvas, 0, 0);
 
   return padded;
+};
+
+/** Le partage est un bonus : s'il est impossible de créer le fichier, le téléchargement continue. */
+const toPdfFile = (pdf: { output: (type: 'blob') => Blob }, filename: string): File | null => {
+  try {
+    return new File([pdf.output('blob')], filename, { type: 'application/pdf' });
+  } catch {
+    return null;
+  }
 };
 
 export function useLoveResumeForm() {
@@ -794,6 +805,11 @@ export function useLoveResumeForm() {
     return true;
   };
 
+  const shareResume = async (file: File | null): Promise<void> => {
+    const result = await sharePdf(file, t('share.text', { url: homeUrl(i18next.language) }));
+    if (result === 'copied' || result === 'failed') notify(t(`share.${result}`));
+  };
+
   const generatePdf = async (): Promise<void> => {
     if (isExporting.value) return;
 
@@ -839,8 +855,14 @@ export function useLoveResumeForm() {
       const pageSize = (await rendered.get('pageSize')) as { inner: { ratio: number } };
       const padded = padCanvasToFullPages(canvas, pageSize.inner.ratio);
 
-      await rendered.set({ canvas: padded } as never).toPdf().save();
-      notify(t('export.success'));
+      const worker = rendered.set({ canvas: padded } as never).toPdf();
+      const pdf = (await worker.get('pdf')) as { output: (type: 'blob') => Blob };
+      const file = toPdfFile(pdf, filename);
+      await worker.save();
+      notify(t('export.success'), {
+        label: t('share' in navigator ? 'share.send' : 'share.copy'),
+        run: () => void shareResume(file)
+      });
     } catch {
       notify(t('export.error'));
     } finally {
