@@ -41,3 +41,8 @@ test('findGuideExample ignores unknown slugs', () => {
   assert.equal(findGuideExample('nope'), undefined);
   assert.equal(findGuideExample(null), undefined);
 });
+
+test('the Valentine example keeps names visible: it is written for one person', () => {
+  assert.equal(findGuideExample('idee-saint-valentin')?.form.privacy, 'public');
+  assert.equal(findGuideExample('cv-petit-ami')?.form.privacy, 'semi-private');
+});

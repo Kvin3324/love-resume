@@ -1,4 +1,4 @@
-import type { LoveResumeForm, ReferenceEntry, RelationshipEntry } from '../types';
+import type { LoveResumeForm, PrivacyLevel, ReferenceEntry, RelationshipEntry } from '../types';
 
 export interface GuideExample {
   slug: string;
@@ -14,6 +14,7 @@ interface ExampleContent {
   bio: string;
   traits: string[];
   values: string[];
+  privacy?: PrivacyLevel;
   relationship: Omit<RelationshipEntry, 'id'>;
   reference: Omit<ReferenceEntry, 'id'>;
   skills: [name: string, level: number][];
@@ -35,7 +36,7 @@ const guideExample = (
     bio: content.bio,
     personalityTraits: content.traits,
     values: content.values,
-    privacy: 'semi-private',
+    privacy: content.privacy ?? 'semi-private',
     relationships: [{ id: `${slug}-relationship`, ...content.relationship }],
     references: [{ id: `${slug}-reference`, ...content.reference }],
     coupleSkills: content.skills.map(([name, level], index) => ({
@@ -96,6 +97,7 @@ export const GUIDE_EXAMPLES: readonly GuideExample[] = [
     bio: 'En poste à tes côtés depuis trois ans, je souhaite prolonger mon contrat. Parmi mes réussites : notre week-end sous la pluie, ton gâteau d’anniversaire presque droit et toutes les fois où j’ai gardé le dernier carré de chocolat pour toi.',
     traits: ['Fidèle au poste', 'Tendre', 'Toujours partant'],
     values: ['Nous deux', 'Les petits gestes', 'Les fous rires'],
+    privacy: 'public',
     relationship: {
       partnerName: 'Toi',
       startDate: '2023-11',

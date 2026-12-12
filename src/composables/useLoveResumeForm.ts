@@ -1,7 +1,7 @@
 import { computed, nextTick, onScopeDispose, reactive, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import { pageview } from '@vercel/analytics';
-import { i18next } from '../i18n';
+import { i18next, persistLanguage } from '../i18n';
 import { homeUrl } from '../config';
 import { findGuideExample } from '../content/examples';
 import { sharePdf } from '../utils/share';
@@ -515,6 +515,9 @@ export function useLoveResumeForm() {
     schedulePersist();
   });
 
+  // L'exemple a pu être enregistré dans une autre langue que celle de l'URL ouverte.
+  retranslateExample();
+
   const beforeUnload = (event: BeforeUnloadEvent): void => {
     if (saveTimer) {
       clearTimeout(saveTimer);
@@ -807,6 +810,8 @@ export function useLoveResumeForm() {
       },
       slug
     );
+    // Le CV est désormais dans cette langue : un rechargement doit garder la même interface.
+    persistLanguage(guide.language);
   };
 
   const clearAll = async (): Promise<boolean> => {

@@ -73,7 +73,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
         heading: 'Drôle, mais jamais méchant',
         paragraphs: [
           'La meilleure cible, c’est toi. Moque-toi de tes retards, de ta cuisine ou de ta playlist, pas du physique ni des fragilités d’une autre personne. Un ex doit pouvoir lire ton CV et rire avec toi.',
-          'Si tu comptes le partager dans un groupe, choisis l’option « Sans les prénoms » avant l’export : le parcours et les avis restent, les prénoms disparaissent. La plaisanterie garde tout son effet et personne ne se retrouve exposé.'
+          'Si tu comptes le partager dans un groupe, choisis l’option « Sans les prénoms » avant l’export : le parcours et les avis restent, mais les prénoms et le lien de chaque proche avec toi sont masqués. Si ta blague repose sur l’avis de ton chien, garde plutôt la version complète avec des prénoms inventés.'
         ]
       }
     ],
@@ -105,7 +105,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
       {
         heading: 'L’imprimer et l’offrir',
         paragraphs: [
-          'Choisis « Version complète » si vos prénoms doivent apparaître, puis télécharge le PDF au format A4. Un papier un peu épais change tout. Glisse la feuille dans une pochette de candidature, une enveloppe ou sous l’assiette du petit-déjeuner.',
+          'L’exemple affiche tous les prénoms, puisque ce CV ne s’adresse qu’à une personne. Télécharge le PDF au format A4. Un papier un peu épais change tout. Glisse la feuille dans une pochette de candidature, une enveloppe ou sous l’assiette du petit-déjeuner.',
           'Vous êtes loin l’un de l’autre ? Envoie le fichier le matin avec un message très officiel : « Veuillez trouver ci-joint ma candidature. » Prévois ensuite un entretien, au restaurant ou en visio, pour entendre la réponse.'
         ]
       }
