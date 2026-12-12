@@ -12,6 +12,7 @@ Application Vue 3 / TypeScript / Tailwind pour créer un CV sentimental, avec ap
 - `npm run dev` : serveur de développement Vite.
 - `npm run build` : vérification TypeScript puis build de production.
 - `npm run preview` : prévisualisation du build.
+- `npm test` : tests unitaires et contrôle du site généré (dans `.test-build`).
 
 ## Fonctionnalités
 
@@ -24,6 +25,12 @@ Application Vue 3 / TypeScript / Tailwind pour créer un CV sentimental, avec ap
 - Export PDF direct via `html2pdf.js`, sans service externe.
 - Interface responsive et bilingue FR / EN.
 - Filtre les gros mots, le verlan et leurs variantes modernes, et demande de ne jamais partager de coordonnées personnelles.
+
+## Référencement
+
+- `/` est en français, `/en/` en anglais.
+- Les guides statiques et `sitemap.xml` sont générés par `seo/plugin.ts`. Pour ajouter un guide : un exemple dans `src/content/examples.ts`, son texte dans `seo/pages.ts` (même `slug`), puis adapter le nombre attendu dans les tests.
+- Après chaque mise en production Vercel, `.github/workflows/indexnow.yml` envoie les URL du sitemap à IndexNow.
 
 ## Notes
 

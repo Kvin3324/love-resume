@@ -109,7 +109,9 @@
 
     <footer class="print-avoid-break mt-6 flex flex-wrap items-baseline justify-between gap-2 border-t border-ink-200 pt-3.5">
       <span class="font-display text-sm text-ink-900">{{ $t('app.brand') }}</span>
-      <span class="text-xs text-ink-500">{{ $t('preview.createYours', { url: APP_DOMAIN }) }}</span>
+      <span v-if="isPreview" class="text-xs text-ink-500">{{ $t('preview.createYours', { url: APP_DOMAIN }) }}</span>
+      <!-- Hors écran dans la page (PdfDocument) : tabindex évite un arrêt clavier invisible. -->
+      <a v-else :href="homeUrl(i18next.language)" tabindex="-1" class="text-xs text-ink-500">{{ $t('preview.createYours', { url: APP_DOMAIN }) }}</a>
     </footer>
   </article>
 </template>
@@ -120,7 +122,7 @@ import { useTranslation } from 'i18next-vue';
 import type { LoveResumeForm, ReferenceEntry, RelationshipEntry } from '../types';
 import { formatDateRange } from '../utils/dates';
 import SkillBar from './ui/SkillBar.vue';
-import { APP_DOMAIN } from '../config';
+import { APP_DOMAIN, homeUrl } from '../config';
 
 const props = withDefaults(
   defineProps<{

@@ -1,0 +1,27 @@
+name: IndexNow
+
+# Signale les pages publiques à Bing et aux moteurs compatibles après une mise en production Vercel.
+on: deployment_status
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HOST: loveresume.fr
+      # Clé publique par conception : elle est servie sur le site.
+      KEY: 24e641afca7a28aa937ab8e3b5d99ef9
+    steps:
+      - name: Envoyer les URL du sitemap
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 3 "https://$HOST/sitemap.xml" -o sitemap.xml
+          grep -o '<loc>[^<]*</loc>' sitemap.xml | sed 's/<[^>]*>//g' > urls.txt
+          jq -n --arg host "$HOST" --arg key "$KEY" --rawfile urls urls.txt \
+            '{host: $host, key: $key, keyLocation: "https://\($host)/\($key).txt", urlList: ($urls | split("\n") | map(select(. != "")))}' > payload.json
+          curl --fail-with-body --silent --show-error --retry 3 \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            --data @payload.json https://api.indexnow.org/indexnow

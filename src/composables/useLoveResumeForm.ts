@@ -1,7 +1,10 @@
 import { computed, nextTick, onScopeDispose, reactive, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import { pageview } from '@vercel/analytics';
-import { i18next } from '../i18n';
+import { i18next, persistLanguage } from '../i18n';
+import { homeUrl } from '../config';
+import { findGuideExample } from '../content/examples';
+import { sharePdf } from '../utils/share';
 import { censorText } from '../utils/profanityFilter';
 import { confirmAction } from './useConfirm';
 import type {
@@ -173,18 +176,31 @@ const hasMeaningfulContent = (form: LoveResumeForm): boolean =>
       form.coupleSkills.length
   );
 
-const loadStoredDraft = (): { form: LoveResumeForm; isExample: boolean } | null => {
+interface StoredDraft {
+  form: LoveResumeForm;
+  isExample: boolean;
+  /** Guide d'origine de l'exemple ; null pour l'exemple générique. */
+  exampleSlug: string | null;
+}
+
+const loadStoredDraft = (): StoredDraft | null => {
   if (typeof window === 'undefined') return null;
 
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
 
-    const parsed = JSON.parse(raw) as { version?: unknown; form?: unknown; isExample?: unknown };
+    const parsed = JSON.parse(raw) as {
+      version?: unknown;
+      form?: unknown;
+      isExample?: unknown;
+      exampleSlug?: unknown;
+    };
     const version = typeof parsed.version === 'number' ? parsed.version : 1;
     return {
       form: censorForm(normalizeForm(parsed.form, version < STORAGE_VERSION)),
-      isExample: Boolean(parsed.isExample)
+      isExample: Boolean(parsed.isExample),
+      exampleSlug: asString(parsed.exampleSlug) || null
     };
   } catch {
     return null;
@@ -219,6 +235,15 @@ const padCanvasToFullPages = (canvas: HTMLCanvasElement, pageRatio: number): HTM
   context.drawImage(canvas, 0, 0);
 
   return padded;
+};
+
+/** Le partage est un bonus : s'il est impossible de créer le fichier, le téléchargement continue. */
+const toPdfFile = (pdf: { output: (type: 'blob') => Blob }, filename: string): File | null => {
+  try {
+    return new File([pdf.output('blob')], filename, { type: 'application/pdf' });
+  } catch {
+    return null;
+  }
 };
 
 export function useLoveResumeForm() {
@@ -279,6 +304,7 @@ export function useLoveResumeForm() {
   const form = reactive<LoveResumeForm>(stored?.form ?? emptyForm());
   const isExample = ref(stored?.isExample ?? false);
   let example: ExampleSnapshot;
+  let exampleSlug = stored?.exampleSlug ?? null;
 
   if (isExample.value) {
     example = {
@@ -387,6 +413,7 @@ export function useLoveResumeForm() {
           version: STORAGE_VERSION,
           form,
           isExample: isExample.value,
+          exampleSlug: exampleSlug ?? undefined,
           savedAt: new Date().toISOString()
         })
       );
@@ -408,7 +435,8 @@ export function useLoveResumeForm() {
   };
 
   const retranslateExample = (): void => {
-    if (!isExample.value) return;
+    // Les exemples de guide n'existent que dans la langue de leur page.
+    if (!isExample.value || exampleSlug) return;
 
     const previous = example.form;
     const next = createExample({
@@ -486,6 +514,9 @@ export function useLoveResumeForm() {
     isDirty.value = true;
     schedulePersist();
   });
+
+  // L'exemple a pu être enregistré dans une autre langue que celle de l'URL ouverte.
+  retranslateExample();
 
   const beforeUnload = (event: BeforeUnloadEvent): void => {
     if (saveTimer) {
@@ -745,21 +776,42 @@ export function useLoveResumeForm() {
     notify(t('toast.traitsReset'));
   };
 
-  const loadExample = async (): Promise<void> => {
-    if (hasContent.value && !isExample.value) {
-      const ok = await confirmAction({
-        title: t('onboarding.replaceTitle'),
-        message: t('onboarding.replaceBody'),
-        confirmLabel: t('onboarding.loadExample'),
-        cancelLabel: t('common.cancel')
-      });
-      if (!ok) return;
-    }
+  const confirmReplaceDraft = async (): Promise<boolean> =>
+    !hasContent.value ||
+    isExample.value ||
+    confirmAction({
+      title: t('onboarding.replaceTitle'),
+      message: t('onboarding.replaceBody'),
+      confirmLabel: t('onboarding.loadExample'),
+      cancelLabel: t('common.cancel')
+    });
 
-    const next = createExample();
+  const applyExample = (next: ExampleSnapshot, slug: string | null): void => {
     Object.assign(form, clone(next.form));
     example = next;
+    exampleSlug = slug;
     isExample.value = true;
+  };
+
+  const loadExample = async (): Promise<void> => {
+    if (await confirmReplaceDraft()) applyExample(createExample(), null);
+  };
+
+  const loadGuideExample = async (slug: string): Promise<void> => {
+    const guide = findGuideExample(slug);
+    if (!guide || !(await confirmReplaceDraft())) return;
+
+    applyExample(
+      {
+        form: guide.form,
+        relationshipId: guide.form.relationships[0].id,
+        referenceId: guide.form.references[0].id,
+        skillIds: guide.form.coupleSkills.map((skill) => skill.id)
+      },
+      slug
+    );
+    // Le CV est désormais dans cette langue : un rechargement doit garder la même interface.
+    persistLanguage(guide.language);
   };
 
   const clearAll = async (): Promise<boolean> => {
@@ -776,6 +828,7 @@ export function useLoveResumeForm() {
 
     Object.assign(form, emptyForm());
     example = createExample();
+    exampleSlug = null;
     isExample.value = false;
     newTrait.value = '';
     newValue.value = '';
@@ -792,6 +845,11 @@ export function useLoveResumeForm() {
     skillDraft.level = 5;
     notify(t('toast.cleared'));
     return true;
+  };
+
+  const shareResume = async (file: File | null): Promise<void> => {
+    const result = await sharePdf(file, t('share.text', { url: homeUrl(i18next.language) }));
+    if (result === 'copied' || result === 'failed') notify(t(`share.${result}`));
   };
 
   const generatePdf = async (): Promise<void> => {
@@ -839,8 +897,14 @@ export function useLoveResumeForm() {
       const pageSize = (await rendered.get('pageSize')) as { inner: { ratio: number } };
       const padded = padCanvasToFullPages(canvas, pageSize.inner.ratio);
 
-      await rendered.set({ canvas: padded } as never).toPdf().save();
-      notify(t('export.success'));
+      const worker = rendered.set({ canvas: padded } as never).toPdf();
+      const pdf = (await worker.get('pdf')) as { output: (type: 'blob') => Blob };
+      const file = toPdfFile(pdf, filename);
+      await worker.save();
+      notify(t('export.success'), {
+        label: t('share' in navigator ? 'share.send' : 'share.copy'),
+        run: () => void shareResume(file)
+      });
     } catch {
       notify(t('export.error'));
     } finally {
@@ -882,6 +946,7 @@ export function useLoveResumeForm() {
     removeSkill,
     resetTraits,
     loadExample,
+    loadGuideExample,
     clearAll,
     generatePdf,
     privacyLabel,

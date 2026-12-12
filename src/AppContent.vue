@@ -166,6 +166,17 @@
           </a>
           <span>{{ $t('footer.analytics') }}</span>
         </div>
+        <nav :aria-label="$t('footer.guides')" class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+          <span aria-hidden="true">{{ $t('footer.guides') }}</span>
+          <a
+            v-for="guide in guides"
+            :key="guide.slug"
+            :href="guide.path"
+            class="inline-flex min-h-11 min-w-11 items-center font-semibold text-brand-700 underline decoration-brand-300 underline-offset-4 hover:text-brand-800"
+          >
+            {{ guide.label }}
+          </a>
+        </nav>
       </footer>
     </div>
 
@@ -239,6 +250,7 @@ import BaseButton from './components/ui/BaseButton.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue';
 import { useTranslation } from 'i18next-vue';
 import { useLoveResumeForm } from './composables/useLoveResumeForm';
+import { GUIDE_EXAMPLES } from './content/examples';
 
 const {
   form,
@@ -274,6 +286,7 @@ const {
   removeSkill,
   resetTraits,
   loadExample,
+  loadGuideExample,
   clearAll,
   generatePdf,
   privacyLabel,
@@ -291,7 +304,9 @@ const scrollToMain = (): void => {
   document.getElementById('main')?.scrollIntoView({ block: 'start' });
 };
 
-const { t } = useTranslation();
+const { t, i18next } = useTranslation();
+
+const guides = computed(() => GUIDE_EXAMPLES.filter((guide) => guide.language === i18next.language));
 
 const sectionNav = [
   { id: 'form-top', label: 'nav.profile' },
@@ -400,7 +415,18 @@ const onAnchorClick = (event: MouseEvent): void => {
   void nextTick(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }));
 };
 
+// Lien venant d'un guide : le paramètre est retiré pour qu'un rechargement garde les modifications.
+const openExampleFromUrl = (): void => {
+  const url = new URL(window.location.href);
+  const slug = url.searchParams.get('example');
+  if (slug === null) return;
+  url.searchParams.delete('example');
+  window.history.replaceState(window.history.state, '', url);
+  void loadGuideExample(slug);
+};
+
 onMounted(() => {
+  openExampleFromUrl();
   sectionObserver = new IntersectionObserver(
     (entries) => {
       const visible = entries.find((entry) => entry.isIntersecting);
