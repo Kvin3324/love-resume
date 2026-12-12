@@ -231,6 +231,7 @@
     "cleared": "Tout a été effacé."
   },
   "footer": {
+    "guides": "Idées de CV",
     "privacyTitle": "Confidentialité",
     "privacyBody": "Tes réponses restent dans ton navigateur. Aucun compte, aucun stockage serveur.",
     "analytics": "Mesure d’audience anonyme par Vercel Analytics, sans cookie.",

@@ -231,6 +231,7 @@
     "cleared": "Everything cleared."
   },
   "footer": {
+    "guides": "Resume ideas",
     "privacyTitle": "Privacy",
     "privacyBody": "Your answers stay in your browser. No account, no server storage.",
     "analytics": "Anonymous audience measurement by Vercel Analytics, without cookies.",

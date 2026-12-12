@@ -3,6 +3,7 @@ import { useTranslation } from 'i18next-vue';
 import { pageview } from '@vercel/analytics';
 import { i18next } from '../i18n';
 import { homeUrl } from '../config';
+import { findGuideExample } from '../content/examples';
 import { sharePdf } from '../utils/share';
 import { censorText } from '../utils/profanityFilter';
 import { confirmAction } from './useConfirm';
@@ -175,18 +176,31 @@ const hasMeaningfulContent = (form: LoveResumeForm): boolean =>
       form.coupleSkills.length
   );
 
-const loadStoredDraft = (): { form: LoveResumeForm; isExample: boolean } | null => {
+interface StoredDraft {
+  form: LoveResumeForm;
+  isExample: boolean;
+  /** Guide d'origine de l'exemple ; null pour l'exemple générique. */
+  exampleSlug: string | null;
+}
+
+const loadStoredDraft = (): StoredDraft | null => {
   if (typeof window === 'undefined') return null;
 
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
 
-    const parsed = JSON.parse(raw) as { version?: unknown; form?: unknown; isExample?: unknown };
+    const parsed = JSON.parse(raw) as {
+      version?: unknown;
+      form?: unknown;
+      isExample?: unknown;
+      exampleSlug?: unknown;
+    };
     const version = typeof parsed.version === 'number' ? parsed.version : 1;
     return {
       form: censorForm(normalizeForm(parsed.form, version < STORAGE_VERSION)),
-      isExample: Boolean(parsed.isExample)
+      isExample: Boolean(parsed.isExample),
+      exampleSlug: asString(parsed.exampleSlug) || null
     };
   } catch {
     return null;
@@ -290,6 +304,7 @@ export function useLoveResumeForm() {
   const form = reactive<LoveResumeForm>(stored?.form ?? emptyForm());
   const isExample = ref(stored?.isExample ?? false);
   let example: ExampleSnapshot;
+  let exampleSlug = stored?.exampleSlug ?? null;
 
   if (isExample.value) {
     example = {
@@ -398,6 +413,7 @@ export function useLoveResumeForm() {
           version: STORAGE_VERSION,
           form,
           isExample: isExample.value,
+          exampleSlug: exampleSlug ?? undefined,
           savedAt: new Date().toISOString()
         })
       );
@@ -419,7 +435,8 @@ export function useLoveResumeForm() {
   };
 
   const retranslateExample = (): void => {
-    if (!isExample.value) return;
+    // Les exemples de guide n'existent que dans la langue de leur page.
+    if (!isExample.value || exampleSlug) return;
 
     const previous = example.form;
     const next = createExample({
@@ -756,21 +773,40 @@ export function useLoveResumeForm() {
     notify(t('toast.traitsReset'));
   };
 
-  const loadExample = async (): Promise<void> => {
-    if (hasContent.value && !isExample.value) {
-      const ok = await confirmAction({
-        title: t('onboarding.replaceTitle'),
-        message: t('onboarding.replaceBody'),
-        confirmLabel: t('onboarding.loadExample'),
-        cancelLabel: t('common.cancel')
-      });
-      if (!ok) return;
-    }
+  const confirmReplaceDraft = async (): Promise<boolean> =>
+    !hasContent.value ||
+    isExample.value ||
+    confirmAction({
+      title: t('onboarding.replaceTitle'),
+      message: t('onboarding.replaceBody'),
+      confirmLabel: t('onboarding.loadExample'),
+      cancelLabel: t('common.cancel')
+    });
 
-    const next = createExample();
+  const applyExample = (next: ExampleSnapshot, slug: string | null): void => {
     Object.assign(form, clone(next.form));
     example = next;
+    exampleSlug = slug;
     isExample.value = true;
+  };
+
+  const loadExample = async (): Promise<void> => {
+    if (await confirmReplaceDraft()) applyExample(createExample(), null);
+  };
+
+  const loadGuideExample = async (slug: string): Promise<void> => {
+    const guide = findGuideExample(slug);
+    if (!guide || !(await confirmReplaceDraft())) return;
+
+    applyExample(
+      {
+        form: guide.form,
+        relationshipId: guide.form.relationships[0].id,
+        referenceId: guide.form.references[0].id,
+        skillIds: guide.form.coupleSkills.map((skill) => skill.id)
+      },
+      slug
+    );
   };
 
   const clearAll = async (): Promise<boolean> => {
@@ -787,6 +823,7 @@ export function useLoveResumeForm() {
 
     Object.assign(form, emptyForm());
     example = createExample();
+    exampleSlug = null;
     isExample.value = false;
     newTrait.value = '';
     newValue.value = '';
@@ -904,6 +941,7 @@ export function useLoveResumeForm() {
     removeSkill,
     resetTraits,
     loadExample,
+    loadGuideExample,
     clearAll,
     generatePdf,
     privacyLabel,

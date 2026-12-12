@@ -1,6 +1,7 @@
 import i18next from 'i18next';
 import fr from './locales/fr.json';
 import en from './locales/en.json';
+import { findGuideExample } from '../content/examples';
 import { pathForLanguage, resolveLanguage, type SupportedLanguage } from './routing';
 
 export type { SupportedLanguage };
@@ -16,10 +17,13 @@ const getStoredLanguage = (): string | null => {
   }
 };
 
-const getInitialLanguage = (): SupportedLanguage =>
-  typeof window === 'undefined'
-    ? 'fr'
-    : resolveLanguage(window.location.pathname, getStoredLanguage());
+const getInitialLanguage = (): SupportedLanguage => {
+  if (typeof window === 'undefined') return 'fr';
+
+  const { pathname, search } = window.location;
+  const example = findGuideExample(new URLSearchParams(search).get('example'));
+  return example?.language ?? resolveLanguage(pathname, getStoredLanguage());
+};
 
 export const persistLanguage = (language: SupportedLanguage): void => {
   if (typeof window === 'undefined') return;
