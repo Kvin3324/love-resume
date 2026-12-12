@@ -1,22 +1,25 @@
 import i18next from 'i18next';
 import fr from './locales/fr.json';
 import en from './locales/en.json';
+import { pathForLanguage, resolveLanguage, type SupportedLanguage } from './routing';
 
-export const SUPPORTED_LANGUAGES = ['fr', 'en'] as const;
-export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
+export type { SupportedLanguage };
+export const SUPPORTED_LANGUAGES: readonly SupportedLanguage[] = ['fr', 'en'];
 
 const LANGUAGE_STORAGE_KEY = 'loveresume:language';
 
-const getStoredLanguage = (): SupportedLanguage => {
-  if (typeof window === 'undefined') return 'fr';
-
+const getStoredLanguage = (): string | null => {
   try {
-    const value = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    return value === 'en' ? 'en' : 'fr';
+    return window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
   } catch {
-    return 'fr';
+    return null;
   }
 };
+
+const getInitialLanguage = (): SupportedLanguage =>
+  typeof window === 'undefined'
+    ? 'fr'
+    : resolveLanguage(window.location.pathname, getStoredLanguage());
 
 export const persistLanguage = (language: SupportedLanguage): void => {
   if (typeof window === 'undefined') return;
@@ -28,7 +31,17 @@ export const persistLanguage = (language: SupportedLanguage): void => {
   }
 };
 
-const initialLanguage = getStoredLanguage();
+/** Aligne la page (langue, titre, URL) sur la langue, sans recharger ni toucher au brouillon. */
+const syncDocument = (language: SupportedLanguage): void => {
+  document.documentElement.lang = language;
+  document.title = i18next.t('meta.title');
+
+  const { pathname, search, hash } = window.location;
+  const path = pathForLanguage(pathname, language);
+  if (path !== pathname) window.history.replaceState(window.history.state, '', path + search + hash);
+};
+
+const initialLanguage = getInitialLanguage();
 
 i18next.init({
   lng: initialLanguage,
@@ -41,11 +54,8 @@ i18next.init({
 });
 
 if (typeof document !== 'undefined') {
-  document.documentElement.lang = initialLanguage;
-  document.title = i18next.t('meta.title');
-  i18next.on('languageChanged', () => {
-    document.title = i18next.t('meta.title');
-  });
+  syncDocument(initialLanguage);
+  i18next.on('languageChanged', (language) => syncDocument(language as SupportedLanguage));
 }
 
 export { i18next };

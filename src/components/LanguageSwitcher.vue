@@ -26,7 +26,6 @@ import { SUPPORTED_LANGUAGES, persistLanguage, type SupportedLanguage } from '..
 const { t, i18next } = useTranslation();
 
 const changeLanguage = (lang: SupportedLanguage): void => {
-  document.documentElement.lang = lang;
   persistLanguage(lang);
   void i18next.changeLanguage(lang);
 };
