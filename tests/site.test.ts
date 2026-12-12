@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { escapeHtml } from '../seo/render';
 import { GUIDE_EXAMPLES } from '../src/content/examples';
@@ -91,4 +91,12 @@ test('public files are kept', () => {
 
 test('escapeHtml neutralises markup', () => {
   assert.equal(escapeHtml(`<a title="x">&'`), '&lt;a title=&quot;x&quot;&gt;&amp;&#39;');
+});
+
+test('the IndexNow key file matches the workflow', () => {
+  const keys = readdirSync(SITE).filter((file) => /^[0-9a-f]{32}\.txt$/.test(file));
+  assert.equal(keys.length, 1);
+  const key = keys[0].replace('.txt', '');
+  assert.equal(read(keys[0]).trim(), key);
+  assert.ok(readFileSync('.github/workflows/indexnow.yml', 'utf8').includes(key));
 });
